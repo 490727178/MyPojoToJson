@@ -1,16 +1,25 @@
 # MyPojoToJson
-A simple plugin for converting Java bean to Json
 
-Add generic types support.
+这是一个IntelliJ IDEA插件，可以将Java POJO类转换为JSON格式并复制到剪贴板。
 
-Usages:
-<ol>
-<li>Open any java code file in idea.</li>
-<li>Right click the class name or java type to open the context menu.</li>
-<li>Click the `MyPojoToJson` item in the context menu.</li>
-<li>The json string relative to the java bean will be copied to your system clipboard automatically.</li>
-<li>tips: You can use the hot key instead, default is alt + X.</li>
-</ol>
+## 使用方法
 
+1. 在IntelliJ IDEA中打开Java代码文件
+2. 右键单击类名或Java类型以打开上下文菜单
+3. 点击上下文菜单中的"MyPojoToJson"项
+4. 相关的Java bean的JSON字符串将自动复制到系统剪贴板
+5. 提示：可以使用快捷键代替，默认为alt + X
 
-Ideas and partial realization from https://github.com/organics2016/pojo2json Thanks to the developer @organics2016
+## 开发环境配置
+
+1. 该项目是一个IntelliJ Platform Plugin项目
+2. 需要IntelliJ IDEA作为开发环境
+3. 需要配置IntelliJ Platform Plugin SDK
+4. 项目应作为IntelliJ IDEA插件项目导入
+
+## 构建和部署
+
+1. 在IntelliJ IDEA中打开项目
+2. 配置正确的IntelliJ Platform Plugin SDK
+3. 构建项目
+4. 运行或部署插件

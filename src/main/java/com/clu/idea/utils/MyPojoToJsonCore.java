@@ -37,6 +37,10 @@ import java.util.function.Supplier;
 import static com.clu.idea.utils.ProcessingInfo.CheckProcessingType.MAX_DEPTH;
 import static com.clu.idea.utils.ProcessingInfo.CheckProcessingType.PROCESSING;
 
+/**
+ * POJO转JSON的核心处理类
+ * 提供将Java类(POJO)转换为JSON格式的功能，包括类型解析、字段处理、泛型处理等
+ */
 public class MyPojoToJsonCore {
 
     @NonNls
@@ -79,6 +83,12 @@ public class MyPojoToJsonCore {
         normalTypeNameValues.put(CommonClassNames.JAVA_LANG_THROWABLE, "{Throwable}");
     }
 
+    /**
+     * 获取特殊类型的默认值
+     * @param psiType PSI类型
+     * @param project 项目对象
+     * @return 特殊类型的默认值，如果类型不匹配则返回null
+     */
     private static Object getNormalTypeValue(PsiType psiType, Project project) {
         if (!(psiType instanceof PsiClassType)) {
             return null;
@@ -95,7 +105,7 @@ public class MyPojoToJsonCore {
             if (psiClassType.isAssignableFrom(psiType)) {
                 Object value = entry.getValue();
                 if (value instanceof Supplier) {
-                    return ((Supplier) value).get();
+                    return ((Supplier<?>) value).get();
                 }
                 return value;
             }
@@ -103,6 +113,11 @@ public class MyPojoToJsonCore {
         return null;
     }
 
+    /**
+     * 检查并获取当前上下文中的PSI类型
+     * @param dataContext 数据上下文
+     * @return PSI类类型，如果无法获取则返回null
+     */
     static PsiClassType checkAndGetPsiType(DataContext dataContext) {
         Editor editor = CommonDataKeys.EDITOR.getData(dataContext);
         PsiFile psiFile = CommonDataKeys.PSI_FILE.getData(dataContext);
@@ -123,6 +138,33 @@ public class MyPojoToJsonCore {
             PsiType selectType = selectedTypeElement.getType();
             if (selectType instanceof PsiClassType) {
                 return (PsiClassType) selectType;
+            }
+        }
+
+        // 方法参数
+        PsiParameter selectedParameter = PsiTreeUtil.getContextOfType(psiElement, PsiParameter.class);
+        if (selectedParameter != null) {
+            PsiType paramType = selectedParameter.getType();
+            if (paramType instanceof PsiClassType) {
+                return (PsiClassType) paramType;
+            }
+        }
+
+        // 局部变量
+        PsiLocalVariable selectedVariable = PsiTreeUtil.getContextOfType(psiElement, PsiLocalVariable.class);
+        if (selectedVariable != null) {
+            PsiType varType = selectedVariable.getType();
+            if (varType instanceof PsiClassType) {
+                return (PsiClassType) varType;
+            }
+        }
+
+        // 字段变量
+        PsiField selectedField = PsiTreeUtil.getContextOfType(psiElement, PsiField.class);
+        if (selectedField != null) {
+            PsiType fieldType = selectedField.getType();
+            if (fieldType instanceof PsiClassType) {
+                return (PsiClassType) fieldType;
             }
         }
 
@@ -181,6 +223,11 @@ public class MyPojoToJsonCore {
         return null;
     }
 
+    /**
+     * 获取类型的类名
+     * @param psiType PSI类型
+     * @return 类名
+     */
     @NotNull
     static String getClassName(PsiType psiType) {
         PsiClass psiClass = PsiUtil.resolveClassInClassTypeOnly(psiType);
@@ -189,6 +236,11 @@ public class MyPojoToJsonCore {
             .orElse(psiType.getPresentableText());
     }
 
+    /**
+     * 处理所有类型
+     * @param psiType PSI类型
+     * @param processor 处理器
+     */
     private static void processAllTypes(PsiType psiType, Processor<PsiType> processor) {
         if (psiType == null) {
             return;
@@ -202,6 +254,12 @@ public class MyPojoToJsonCore {
         }
     }
 
+    /**
+     * 解析类型并生成对应的对象结构
+     * @param psiType PSI类型
+     * @param processingInfo 处理信息
+     * @return 解析后的对象
+     */
     static Object resolveType(@NotNull PsiType psiType, @NotNull ProcessingInfo processingInfo) {
         String className = getClassName(psiType);
         // 要放在try/finally外面
@@ -333,6 +391,11 @@ public class MyPojoToJsonCore {
         }
     }
 
+    /**
+     * 判断字段是否应该被忽略
+     * @param psiField PSI字段
+     * @return 如果字段是static或transient则返回true，否则返回false
+     */
     private static boolean isIgnoreForKey(PsiField psiField) {
         PsiModifierList modifierList = psiField.getModifierList();
         if (modifierList != null && (modifierList.hasExplicitModifier(PsiModifier.STATIC) || modifierList.hasExplicitModifier(PsiModifier.TRANSIENT))) {
@@ -341,6 +404,11 @@ public class MyPojoToJsonCore {
         return false;
     }
 
+    /**
+     * 判断类型是否为泛型类型
+     * @param psiType PSI类型
+     * @return 如果是泛型类型返回true，否则返回false
+     */
     private static boolean isGenericType(PsiType psiType) {
         if (PsiUtil.resolveClassInClassTypeOnly(psiType) instanceof PsiTypeParameter) {
             return true;
@@ -361,6 +429,13 @@ public class MyPojoToJsonCore {
         return false;
     }
 
+    /**
+     * 获取字段的真实类型
+     * @param fieldType 字段类型
+     * @param classType 类类型
+     * @param context 上下文元素
+     * @return 字段的真实类型
+     */
     private static PsiType getFieldRealType(PsiType fieldType, PsiType classType, PsiElement context) {
         if (fieldType instanceof PsiClassType && classType instanceof PsiClassType && context != null) {
             ClassResolveResult fieldClassResolveResult = ((PsiClassType) fieldType).resolveGenerics();
@@ -401,6 +476,12 @@ public class MyPojoToJsonCore {
         return fieldType;
     }
 
+    /**
+     * 创建数组类型
+     * @param newType 基础类型
+     * @param arrayDim 数组维度
+     * @return 数组类型
+     */
     private static PsiType createArrayType(PsiType newType, int arrayDim) {
         for(int i = 0; i < arrayDim; i++){
             newType = newType.createArrayType();
@@ -408,6 +489,12 @@ public class MyPojoToJsonCore {
         return newType;
     }
 
+    /**
+     * 处理泛型类型
+     * @param psiField PSI字段
+     * @param classType 类类型
+     * @return 处理后的类型
+     */
     private static PsiType processGenericType(PsiField psiField, PsiType classType) {
         PsiType fieldType = psiField.getType();
         PsiElement context = psiField.getContext();
@@ -428,6 +515,11 @@ public class MyPojoToJsonCore {
         return realType;
     }
 
+    /**
+     * 获取字段的JavaDoc注释
+     * @param psiField PSI字段
+     * @return JavaDoc注释文本，如果没有则返回null
+     */
     private static String getJavadoc(PsiField psiField) {
         PsiDocComment psiDocComment = PsiTreeUtil.getChildOfType(psiField, PsiDocComment.class);
         if (psiDocComment != null) {
@@ -444,6 +536,13 @@ public class MyPojoToJsonCore {
         return null;
     }
 
+    /**
+     * 列出所有非静态字段
+     * @param psiType PSI类型
+     * @param map 存储字段信息的映射
+     * @param processingInfo 处理信息
+     * @return 处理结果，可能是递归提示字符串或null
+     */
     private static String listAllMyNonStaticFields(@NotNull PsiType psiType, Map<String, Object> map, ProcessingInfo processingInfo) {
         String className = getClassName(psiType);
 
@@ -513,6 +612,12 @@ public class MyPojoToJsonCore {
         return null;
     }
 
+    /**
+     * 获取类型的默认值
+     * @param psiType PSI类型
+     * @param project 项目对象
+     * @return 类型的默认值
+     */
     private static Object getDefaultValue(PsiType psiType, Project project) {
         // 基本类型
         if (psiType instanceof PsiPrimitiveType) {
@@ -543,9 +648,9 @@ public class MyPojoToJsonCore {
     }
 
     /**
-     * 获取类型的默认值
-     * @param typeName
-     * @return
+     * 获取基本类型的默认值
+     * @param typeName 类型名称
+     * @return 基本类型的默认值
      */
     private static Object getPrimitiveTypeDefaultValue(@NotNull String typeName) {
         typeName = typeName.toLowerCase();
@@ -572,6 +677,11 @@ public class MyPojoToJsonCore {
         }
     }
 
+    /**
+     * 格式化JavaDoc注释
+     * @param javadoc JavaDoc文本
+     * @return 格式化后的JavaDoc文本
+     */
     @NotNull
     private static String formatJavadoc(@NotNull String javadoc) {
         javadoc = javadoc.substring("/**".length());
@@ -593,6 +703,12 @@ public class MyPojoToJsonCore {
         return builder.toString();
     }
 
+    /**
+     * 格式化JSON字符串
+     * @param json JSON字符串
+     * @return 格式化后的JSON字符串
+     * @throws IOException IO异常
+     */
     static String myFormat(String json) throws IOException {
         StringBuilder builder = new StringBuilder();
         LineReader lineReader = new LineReader(new StringReader(json));
